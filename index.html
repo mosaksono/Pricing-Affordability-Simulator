@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Verticals Pricing & Affordability Simulator</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              DEFAULT: '#FF3008',
+              hover: '#E02805',
+              light: '#FFF1EE',
+              border: '#FFD4CC'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 9999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #FF3008;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #E02805;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #FF3008;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+    }
+    .card-shadow {
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification (replaces alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+      <span id="toast-message">Copied to clipboard!</span>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-start sm:items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand flex items-center justify-center text-white shrink-0 shadow-sm">
+          <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">New Verticals Pricing & Affordability Simulator</h1>
+            <span class="px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide rounded-full bg-brand-light text-brand border border-brand-border">Strategy & Ops</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Unit Economics & P&L Tradeoff Engine (Simulated 100K Monthly Orders)</p>
+        </div>
+      </div>
+
+      <!-- Market Segment Toggle -->
+      <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto max-w-full" id="market-toggles">
+        <button data-market="all" class="market-btn active whitespace-nowrap px-3 py-1.5 text-xs font-semibold rounded-lg transition-all bg-white text-slate-900 shadow-sm">
+          All Markets
+        </button>
+        <button data-market="metro" class="market-btn whitespace-nowrap px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900">
+          High-Density Metro
+        </button>
+        <button data-market="suburban" class="market-btn whitespace-nowrap px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900">
+          Suburban
+        </button>
+        <button data-market="tier2" class="market-btn whitespace-nowrap px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900">
+          Tier-2 / Emerging
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Dashboard Content -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Control Panel: Fee Levers -->
+      <aside class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 card-shadow p-5 lg:sticky lg:top-24">
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Fee & Pricing Levers</h2>
+            <p class="text-xs text-slate-500">Adjust to model P&L tradeoffs</p>
+          </div>
+          <button id="reset-btn" class="text-xs font-semibold text-brand hover:text-brand-hover bg-brand-light hover:bg-red-100 px-2.5 py-1.5 rounded-lg transition-colors">
+            Reset
+          </button>
+        </div>
+
+        <div class="space-y-5">
+          <!-- Service Fee % -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="slider-service-fee" class="text-xs font-semibold text-slate-700">Service Fee %</label>
+              <span id="val-service-fee" class="text-xs font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-md tabular-nums">15.0%</span>
+            </div>
+            <input type="range" id="slider-service-fee" min="0" max="25" step="0.5" value="15" />
+            <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+              <span>0%</span>
+              <span>Baseline: 15%</span>
+              <span>25%</span>
+            </div>
+          </div>
+
+          <!-- Base Delivery Fee $ -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="slider-delivery-fee" class="text-xs font-semibold text-slate-700">Base Delivery Fee</label>
+              <span id="val-delivery-fee" class="text-xs font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-md tabular-nums">$4.99</span>
+            </div>
+            <input type="range" id="slider-delivery-fee" min="0" max="9.99" step="0.5" value="4.99" />
+            <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+              <span>$0.00</span>
+              <span>Baseline: $4.99</span>
+              <span>$9.99</span>
+            </div>
+          </div>
+
+          <!-- Store Markup / Commission % -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="slider-markup" class="text-xs font-semibold text-slate-700">Store Markup / Comm. %</label>
+              <span id="val-markup" class="text-xs font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-md tabular-nums">12.0%</span>
+            </div>
+            <input type="range" id="slider-markup" min="0" max="25" step="0.5" value="12" />
+            <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+              <span>0%</span>
+              <span>Baseline: 12%</span>
+              <span>25%</span>
+            </div>
+          </div>
+
+          <!-- Small Order Fee $ -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="slider-small-order" class="text-xs font-semibold text-slate-700">Small Order Fee (&lt;$35)</label>
+              <span id="val-small-order" class="text-xs font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-md tabular-nums">$3.00</span>
+            </div>
+            <input type="range" id="slider-small-order" min="0" max="7" step="0.5" value="3.0" />
+            <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+              <span>$0.00</span>
+              <span>Baseline: $3.00</span>
+              <span>$7.00</span>
+            </div>
+          </div>
+
+          <!-- DashPass Free Delivery Threshold $ -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="slider-threshold" class="text-xs font-semibold text-slate-700">DashPass Free-Del. Threshold</label>
+              <span id="val-threshold" class="text-xs font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-md tabular-nums">$35</span>
+            </div>
+            <input type="range" id="slider-threshold" min="15" max="60" step="5" value="35" />
+            <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+              <span>$15</span>
+              <span>Baseline: $35</span>
+              <span>$60</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Presets -->
+        <div class="mt-6 pt-5 border-t border-slate-100">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Quick Presets</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="preset-growth" class="text-xs font-medium px-2.5 py-2 rounded-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 transition-colors text-left">
+              <span class="block font-semibold text-slate-900">Growth Push</span>
+              <span class="text-[10px] text-slate-500">Low fees, high vol</span>
+            </button>
+            <button id="preset-margin" class="text-xs font-medium px-2.5 py-2 rounded-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 transition-colors text-left">
+              <span class="block font-semibold text-slate-900">Margin Protect</span>
+              <span class="text-[10px] text-slate-500">High fees, high CM</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Save Current Scenario Button -->
+        <div class="mt-5">
+          <button id="save-scenario-btn" class="w-full flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold py-2.5 px-4 rounded-xl shadow-sm transition-colors">
+            <i data-lucide="bookmark-plus" class="w-4 h-4"></i>
+            Save Current Scenario
+          </button>
+        </div>
+
+        <!-- Active Market Assumptions Summary -->
+        <div class="mt-5 bg-slate-50 rounded-xl p-3 border border-slate-100 text-[11px] text-slate-600 space-y-1">
+          <div class="flex justify-between">
+            <span class="text-slate-400">Market Dasher Cost:</span>
+            <span id="meta-dasher-cost" class="font-semibold text-slate-700">$7.14</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Payment Proc.:</span>
+            <span class="font-semibold text-slate-700">2.9% + $0.30</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Support / Refund Res.:</span>
+            <span class="font-semibold text-slate-700">$1.15 / order</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Main Workspace -->
+      <div class="lg:col-span-9 space-y-6">
+
+        <!-- KPI Cards Row -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+          <!-- Total Orders -->
+          <div class="bg-white rounded-2xl border border-slate-200 card-shadow p-4">
+            <p class="text-xs font-medium text-slate-500">Total Orders / Mo</p>
+            <p id="kpi-orders" class="text-xl font-bold text-slate-900 mt-1 tabular-nums">100,000</p>
+            <div id="delta-orders" class="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+              0.0% vs baseline
+            </div>
+          </div>
+
+          <!-- Conversion Rate -->
+          <div class="bg-white rounded-2xl border border-slate-200 card-shadow p-4">
+            <p class="text-xs font-medium text-slate-500">Conversion Rate</p>
+            <p id="kpi-cvr" class="text-xl font-bold text-slate-900 mt-1 tabular-nums">12.00%</p>
+            <div id="delta-cvr" class="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+              0 bps vs baseline
+            </div>
+          </div>
+
+          <!-- AOV -->
+          <div class="bg-white rounded-2xl border border-slate-200 card-shadow p-4">
+            <p class="text-xs font-medium text-slate-500">Avg. Order Value</p>
+            <p id="kpi-aov" class="text-xl font-bold text-slate-900 mt-1 tabular-nums">$65.00</p>
+            <div id="delta-aov" class="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+              $0.00 vs baseline
+            </div>
+          </div>
+
+          <!-- CM / Order -->
+          <div class="bg-white rounded-2xl border border-slate-200 card-shadow p-4">
+            <p class="text-xs font-medium text-slate-500">Contribution Profit / Ord</p>
+            <p id="kpi-cm-order" class="text-xl font-bold text-slate-900 mt-1 tabular-nums">$0.00</p>
+            <div id="delta-cm-order" class="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+              $0.00 vs baseline
+            </div>
+          </div>
+
+          <!-- Total Monthly CM -->
+          <div class="bg-white rounded-2xl border border-slate-200 card-shadow p-4 sm:col-span-2 xl:col-span-1">
+            <p class="text-xs font-medium text-slate-500">Total Monthly CM</p>
+            <p id="kpi-total-cm" class="text-xl font-bold text-slate-900 mt-1 tabular-nums">$0.00M</p>
+            <div id="delta-total-cm" class="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+              0.0% vs baseline
+            </div>
+          </div>
+        </section>
+
+        <!-- Executive Readout Card -->
+        <section class="bg-white rounded-2xl border border-slate-200 card-shadow p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+              </div>
+              <h2 class="text-sm font-bold text-slate-900">Instant Executive Readout</h2>
+              <span id="exec-verdict-badge" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                BASELINE
+              </span>
+            </div>
+            <button id="copy-memo-btn" class="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition-colors">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              Copy Markdown Memo
+            </button>
+          </div>
+          <p id="exec-readout-text" class="text-sm text-slate-600 leading-relaxed">
+            Currently viewing baseline configuration. Adjust any fee or threshold lever on the left to evaluate real-time consumer conversion elasticity, AOV shift, and Contribution Profit tradeoffs.
+          </p>
+        </section>
+
+        <!-- Main Visualization Area (2 Charts) -->
+        <section class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <!-- Chart 1: Unit Economics P&L Waterfall / Breakdown -->
+          <div class="bg-white rounded-2xl border border-slate-200 card-shadow p-5 flex flex-col">
+            <div class="flex items-start justify-between mb-4">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Unit Economics P&L Bridge (Per Order)</h3>
+                <p class="text-xs text-slate-500">Revenue drivers vs. fulfillment & servicing costs ($)</p>
+              </div>
+              <span class="text-[11px] font-medium text-slate-400">$/Order</span>
+            </div>
+            <div class="relative flex-1 min-h-[290px] w-full">
+              <canvas id="waterfallChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Chart 2: Price Elasticity & Sensitivity Curve -->
+          <div class="bg-white rounded-2xl border border-slate-200 card-shadow p-5 flex flex-col">
+            <div class="flex items-start justify-between mb-4">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Service Fee Sensitivity Curve</h3>
+                <p class="text-xs text-slate-500">Total Monthly CM ($M) vs. Conversion Rate (%) across 0%–25%</p>
+              </div>
+              <span class="text-[11px] font-medium text-slate-400">Elasticity</span>
+            </div>
+            <div class="relative flex-1 min-h-[290px] w-full">
+              <canvas id="sensitivityChart"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom Section: Scenario Comparison Matrix Table -->
+        <section class="bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Scenario Comparison Matrix</h3>
+              <p class="text-xs text-slate-500">Pin and compare pricing configurations side-by-side for executive alignment</p>
+            </div>
+            <span id="scenario-count" class="text-xs font-medium text-slate-500">3 scenarios loaded</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th class="py-3 px-5">Scenario Name</th>
+                  <th class="py-3 px-3 text-right">Service Fee</th>
+                  <th class="py-3 px-3 text-right">Delivery Fee</th>
+                  <th class="py-3 px-3 text-right">Threshold</th>
+                  <th class="py-3 px-3 text-right">Est. Orders</th>
+                  <th class="py-3 px-3 text-right">AOV</th>
+                  <th class="py-3 px-3 text-right">CM / Order</th>
+                  <th class="py-3 px-5 text-right">Total CM / Mo</th>
+                </tr>
+              </thead>
+              <tbody id="scenario-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                <!-- Populated dynamically via JS -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <footer class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center sm:text-left flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-400">
+    <p>Simulated 100K-order New Verticals marketplace model for portfolio demonstration.</p>
+    <p>Built with HTML, Tailwind CSS & Chart.js</p>
+  </footer>
+
+  <!-- Core Application Logic -->
+  <script>
+    // Initialize Lucide icons
+    lucide.createIcons();
+
+    // --- 1. Market Definitions & Baseline Assumptions ---
+    const MARKETS = {
+      all: {
+        name: 'All Markets',
+        baseOrders: 100000,
+        baseAOV: 65.00,
+        baseCVR: 12.0,
+        dasherCost: 7.14, // Weighted average: (45k*6.5 + 35k*7.8 + 20k*7.4)/100k
+        elasticity: 0.42
+      },
+      metro: {
+        name: 'High-Density Metro',
+        baseOrders: 45000,
+        baseAOV: 62.00,
+        baseCVR: 13.5,
+        dasherCost: 6.50,
+        elasticity: 0.48 // Higher price sensitivity due to dense competition
+      },
+      suburban: {
+        name: 'Suburban',
+        baseOrders: 35000,
+        baseAOV: 72.00,
+        baseCVR: 11.2,
+        dasherCost: 7.80,
+        elasticity: 0.36
+      },
+      tier2: {
+        name: 'Tier-2 / Emerging',
+        baseOrders: 20000,
+        baseAOV: 58.00,
+        baseCVR: 10.1,
+        dasherCost: 7.40,
+        elasticity: 0.50
+      }
+    };
+
+    const BASELINE_PARAMS = {
+      serviceFeePct: 15.0,
+      deliveryFee: 4.99,
+      markupPct: 12.0,
+      smallOrderFee: 3.00,
+      threshold: 35
+    };
+
+    // Constants
+    const PAYMENT_PROC_RATE = 0.029;
+    const PAYMENT_PROC_FIXED = 0.30;
+    const SUPPORT_REFUND_COST = 1.15;
+    const SUBSCRIBER_SHARE = 0.48; // 48% DashPass share
+    const SMALL_ORDER_INCIDENCE_BASE = 0.22; // 22% of orders fall below $35 threshold
+
+    // Current Application State
+    let activeMarket = 'all';
+    let currentParams = { ...BASELINE_PARAMS };
+    let customScenarioCounter = 1;
+
+    // Saved Scenarios (seeded with Baseline, Growth Push, Margin Protection)
+    let savedScenarios = [
+      {
+        id: 'baseline',
+        name: 'Baseline (Current)',
+        tag: 'Default',
+        params: { ...BASELINE_PARAMS }
+      },
+      {
+        id: 'growth',
+        name: 'Growth Push (Low Fees)',
+        tag: 'Preset',
+        params: { serviceFeePct: 10.0, deliveryFee: 2.99, markupPct: 12.0, smallOrderFee: 1.50, threshold: 25 }
+      },
+      {
+        id: 'margin',
+        name: 'Margin Protection (High Fees)',
+        tag: 'Preset',
+        params: { serviceFeePct: 18.5, deliveryFee: 6.49, markupPct: 13.5, smallOrderFee: 4.50, threshold: 45 }
+      }
+    ];
+
+    // --- 2. Unit Economics Calculation Engine ---
+    function simulateMetrics(params, marketKey) {
+      const m = MARKETS[marketKey];
+
+      // Threshold impact on AOV & conversion
+      const thresholdDelta = params.threshold - BASELINE_PARAMS.threshold;
+      const aov = Math.max(30, m.baseAOV + thresholdDelta * 0.28);
+
+      // Small order incidence shifts with threshold
+      const smallOrderIncidence = Math.max(0.05, Math.min(0.45, SMALL_ORDER_INCIDENCE_BASE + thresholdDelta * 0.004));
+
+      // Effective consumer fee load per order (accounting for DashPass waiving base delivery above threshold)
+      const effectiveDeliveryShare = (1 - SUBSCRIBER_SHARE) + (SUBSCRIBER_SHARE * (thresholdDelta > 0 ? 0.12 : 0.06));
+      const calcConsumerFee = (p, basket) =>
+        basket * (p.serviceFeePct / 100) +
+        (p.deliveryFee * effectiveDeliveryShare) +
+        (p.smallOrderFee * smallOrderIncidence);
+
+      const baseConsumerFee = calcConsumerFee(BASELINE_PARAMS, m.baseAOV);
+      const currConsumerFee = calcConsumerFee(params, aov);
+
+      // Relative price shock drives conversion elasticity
+      const feeRatio = (currConsumerFee - baseConsumerFee) / m.baseAOV;
+      const thresholdCvrEffect = -thresholdDelta * 0.0018; // Raising threshold causes mild cart abandonment
+      const markupCvrEffect = -(params.markupPct - BASELINE_PARAMS.markupPct) * 0.0035;
+
+      const cvrMultiplier = Math.max(
+        0.55,
+        Math.min(1.45, 1 - (feeRatio * m.elasticity * 6.5) + thresholdCvrEffect + markupCvrEffect)
+      );
+
+      const cvr = Math.max(4.0, Math.min(22.0, m.baseCVR * cvrMultiplier));
+      const orders = Math.round(m.baseOrders * (cvr / m.baseCVR));
+
+      // Revenue per Order
+      const serviceFeeRev = aov * (params.serviceFeePct / 100);
+      const deliveryFeeRev = params.deliveryFee * effectiveDeliveryShare;
+      const smallOrderRev = params.smallOrderFee * smallOrderIncidence;
+      const markupRev = aov * (params.markupPct / 100);
+      const totalGrossRev = serviceFeeRev + deliveryFeeRev + smallOrderRev + markupRev;
+
+      // Variable Costs per Order
+      const dasherCost = m.dasherCost;
+      const paymentCost = (aov * PAYMENT_PROC_RATE) + PAYMENT_PROC_FIXED;
+      const supportCost = SUPPORT_REFUND_COST;
+      const totalCost = dasherCost + paymentCost + supportCost;
+
+      // Contribution Profit
+      const cmPerOrder = totalGrossRev - totalCost;
+      const totalCM = cmPerOrder * orders;
+
+      return {
+        orders,
+        cvr,
+        aov,
+        serviceFeeRev,
+        deliveryFeeRev,
+        smallOrderRev,
+        markupRev,
+        totalGrossRev,
+        dasherCost,
+        paymentCost,
+        supportCost,
+        totalCost,
+        cmPerOrder,
+        totalCM
+      };
+    }
+
+    // --- 3. Formatting Helpers ---
+    const fmtCurrency = (v, decimals = 2) => {
+      const sign = v < 0 ? '-' : '';
+      return `${sign}$${Math.abs(v).toFixed(decimals)}`;
+    };
+    const fmtMillions = (v) => {
+      const sign = v < 0 ? '-' : '';
+      return `${sign}$${Math.abs(v / 1_000_000).toFixed(2)}M`;
+    };
+    const fmtInt = (v) => Math.round(v).toLocaleString('en-US');
+
+    function setDeltaBadge(el, deltaVal, text, isNeutral = false) {
+      el.className = 'mt-2 inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ';
+      if (isNeutral || Math.abs(deltaVal) < 0.0001) {
+        el.className += 'bg-slate-100 text-slate-600';
+      } else if (deltaVal > 0) {
+        el.className += 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } else {
+        el.className += 'bg-rose-50 text-rose-700 border border-rose-200';
+      }
+      el.textContent = text;
+    }
+
+    // --- 4. Initialize Chart.js Instances ---
+    let waterfallChart;
+    let sensitivityChart;
+
+    function initCharts() {
+      // Chart 1: Unit Economics P&L Bridge (Stacked/Floating Bar)
+      const ctxW = document.getElementById('waterfallChart').getContext('2d');
+      waterfallChart = new Chart(ctxW, {
+        type: 'bar',
+        data: {
+          labels: ['Service Fee', 'Delivery Fee', 'Small Ord. Fee', 'Store Markup', 'Dasher Cost', 'Pay & Support', 'Net CM / Ord'],
+          datasets: [{
+            label: 'Per Order ($)',
+            data: [],
+            backgroundColor: [
+              '#334155', // Service Fee
+              '#475569', // Delivery Fee
+              '#64748b', // Small Order
+              '#0f172a', // Markup
+              '#f59e0b', // Dasher Cost (Amber)
+              '#fb7185', // Pay & Support (Rose)
+              '#10b981'  // Net CM (Emerald or Rose dynamically)
+            ],
+            borderRadius: 6,
+            borderSkipped: false,
+            barPercentage: 0.65
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 220 },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                label: (ctx) => {
+                  const raw = ctx.raw;
+                  const val = Array.isArray(raw) ? raw[1] - raw[0] : raw;
+                  return ` ${val >= 0 ? '+' : ''}${fmtCurrency(val)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { family: 'Inter', size: 10, weight: '600' }, color: '#64748b' }
+            },
+            y: {
+              grid: { color: '#f1f5f9' },
+              ticks: {
+                font: { family: 'Inter', size: 11 },
+                color: '#64748b',
+                callback: (v) => `$${v}`
+              }
+            }
+          }
+        }
+      });
+
+      // Chart 2: Service Fee Sensitivity Curve
+      const ctxS = document.getElementById('sensitivityChart').getContext('2d');
+      sensitivityChart = new Chart(ctxS, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [
+            {
+              label: 'Total CM ($M/mo)',
+              data: [],
+              borderColor: '#FF3008',
+              backgroundColor: 'rgba(255, 48, 8, 0.08)',
+              borderWidth: 2.5,
+              tension: 0.35,
+              fill: true,
+              yAxisID: 'y',
+              pointRadius: [],
+              pointBackgroundColor: '#FF3008',
+              pointBorderColor: '#ffffff',
+              pointBorderWidth: 2
+            },
+            {
+              label: 'Conversion Rate (%)',
+              data: [],
+              borderColor: '#0f172a',
+              borderWidth: 2,
+              borderDash: [4, 4],
+              tension: 0.35,
+              fill: false,
+              yAxisID: 'y1',
+              pointRadius: [],
+              pointBackgroundColor: '#0f172a'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 220 },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'end',
+              labels: { boxWidth: 12, font: { family: 'Inter', size: 11, weight: '600' }, color: '#475569' }
+            },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              padding: 10,
+              cornerRadius: 8
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              title: { display: true, text: 'Service Fee %', font: { size: 10, weight: '600' }, color: '#94a3b8' },
+              ticks: { font: { family: 'Inter', size: 10 }, color: '#64748b' }
+            },
+            y: {
+              type: 'linear',
+              position: 'left',
+              grid: { color: '#f1f5f9' },
+              ticks: {
+                font: { family: 'Inter', size: 11 },
+                color: '#FF3008',
+                callback: (v) => `$${v.toFixed(2)}M`
+              }
+            },
+            y1: {
+              type: 'linear',
+              position: 'right',
+              grid: { drawOnChartArea: false },
+              ticks: {
+                font: { family: 'Inter', size: 11 },
+                color: '#0f172a',
+                callback: (v) => `${v.toFixed(1)}%`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // --- 5. Executive Readout Synthesis ---
+    function updateExecutiveReadout(curr, base) {
+      const badge = document.getElementById('exec-verdict-badge');
+      const textEl = document.getElementById('exec-readout-text');
+
+      const cmDelta = curr.totalCM - base.totalCM;
+      const cmPct = base.totalCM !== 0 ? (cmDelta / Math.abs(base.totalCM)) * 100 : 0;
+      const ordersDelta = curr.orders - base.orders;
+      const ordersPct = (ordersDelta / base.orders) * 100;
+      const cmOrderDelta = curr.cmPerOrder - base.cmPerOrder;
+
+      const isNearBaseline =
+        Math.abs(currentParams.serviceFeePct - BASELINE_PARAMS.serviceFeePct) < 0.01 &&
+        Math.abs(currentParams.deliveryFee - BASELINE_PARAMS.deliveryFee) < 0.01 &&
+        Math.abs(currentParams.markupPct - BASELINE_PARAMS.markupPct) < 0.01 &&
+        Math.abs(currentParams.smallOrderFee - BASELINE_PARAMS.smallOrderFee) < 0.01 &&
+        Math.abs(currentParams.threshold - BASELINE_PARAMS.threshold) < 0.01;
+
+      if (isNearBaseline) {
+        badge.textContent = 'BASELINE';
+        badge.className = 'px-2.5 py-0.5 text-xs font-bold rounded-full bg-slate-100 text-slate-700 border border-slate-200';
+        textEl.textContent = `Baseline (${MARKETS[activeMarket].name}): Generating ${fmtInt(curr.orders)} monthly orders at a ${curr.cvr.toFixed(2)}% conversion rate, $${curr.aov.toFixed(2)} AOV, and ${fmtCurrency(curr.cmPerOrder)} Contribution Profit per order (${fmtMillions(curr.totalCM)}/mo total). Adjust the fee sliders to evaluate affordability and margin tradeoffs.`;
+        return;
+      }
+
+      let verdict = 'ITERATE';
+      let badgeClass = 'bg-amber-50 text-amber-700 border border-amber-200';
+      let recText = '';
+
+      if (cmDelta > 0 && ordersDelta >= 0) {
+        verdict = 'SHIP';
+        badgeClass = 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+        recText = `Recommend **SHIP** via a 2-week switchback A/B test in ${MARKETS[activeMarket].name}. This configuration expands both top-line order volume (${ordersPct >= 0 ? '+' : ''}${ordersPct.toFixed(1)}%, ${ordersDelta >= 0 ? '+' : ''}${fmtInt(ordersDelta)} orders) and Total Monthly Contribution Profit (${cmPct >= 0 ? '+' : ''}${cmPct.toFixed(1)}%, ${cmDelta >= 0 ? '+' : ''}${fmtMillions(cmDelta)}/mo).`;
+      } else if (cmDelta < -Math.abs(base.totalCM) * 0.05) {
+        verdict = 'KILL';
+        badgeClass = 'bg-rose-50 text-rose-700 border border-rose-200';
+        recText = `Recommend **KILL**. In ${MARKETS[activeMarket].name}, this pricing mix erodes Total Monthly Contribution Profit by ${fmtMillions(Math.abs(cmDelta))}/mo (${cmPct.toFixed(1)}%) with unit margin shifting ${cmOrderDelta >= 0 ? '+' : ''}${fmtCurrency(cmOrderDelta)}/order. Rebalance DashPass thresholds or small-order fees before testing.`;
+      } else {
+        verdict = 'ITERATE';
+        badgeClass = 'bg-amber-50 text-amber-700 border border-amber-200';
+        recText = `Recommend **ITERATE**. In ${MARKETS[activeMarket].name}, we see a classic affordability vs. margin tradeoff: Order volume moves ${ordersPct >= 0 ? '+' : ''}${ordersPct.toFixed(1)}% (${fmtInt(curr.orders)} orders/mo) while Total Monthly CM shifts ${cmPct >= 0 ? '+' : ''}${cmPct.toFixed(1)}% (${cmDelta >= 0 ? '+' : ''}${fmtMillions(cmDelta)}/mo). Consider offsetting the margin gap with a targeted +$5 threshold nudge or selective store markup adjustment.`;
+      }
+
+      badge.textContent = verdict;
+      badge.className = `px-2.5 py-0.5 text-xs font-bold rounded-full ${badgeClass}`;
+      textEl.innerHTML = recText.replace(/\*\*(.*?)\*\*/g, '<strong class="text-slate-900">$1</strong>');
+    }
+
+    // --- 6. Render Scenario Table ---
+    function renderScenarioTable() {
+      const tbody = document.getElementById('scenario-table-body');
+      document.getElementById('scenario-count').textContent = `${savedScenarios.length} scenario${savedScenarios.length === 1 ? '' : 's'} loaded`;
+
+      tbody.innerHTML = savedScenarios.map((s) => {
+        const res = simulateMetrics(s.params, activeMarket);
+        const cmColor = res.cmPerOrder >= 0 ? 'text-emerald-700' : 'text-rose-700';
+        return `
+          <tr class="hover:bg-slate-50 transition-colors">
+            <td class="py-3 px-5 font-semibold text-slate-900 flex items-center gap-2">
+              <span>${s.name}</span>
+              <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${s.tag}</span>
+            </td>
+            <td class="py-3 px-3 text-right tabular-nums text-slate-600">${s.params.serviceFeePct.toFixed(1)}%</td>
+            <td class="py-3 px-3 text-right tabular-nums text-slate-600">${fmtCurrency(s.params.deliveryFee)}</td>
+            <td class="py-3 px-3 text-right tabular-nums text-slate-600">$${s.params.threshold}</td>
+            <td class="py-3 px-3 text-right tabular-nums text-slate-900 font-medium">${fmtInt(res.orders)}</td>
+            <td class="py-3 px-3 text-right tabular-nums text-slate-600">${fmtCurrency(res.aov)}</td>
+            <td class="py-3 px-3 text-right tabular-nums font-semibold ${cmColor}">${fmtCurrency(res.cmPerOrder)}</td>
+            <td class="py-3 px-5 text-right tabular-nums font-bold text-slate-900">${fmtMillions(res.totalCM)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // --- 7. Main UI Update Loop ---
+    function updateAll() {
+      const base = simulateMetrics(BASELINE_PARAMS, activeMarket);
+      const curr = simulateMetrics(currentParams, activeMarket);
+
+      // Update slider numeric badges
+      document.getElementById('val-service-fee').textContent = `${currentParams.serviceFeePct.toFixed(1)}%`;
+      document.getElementById('val-delivery-fee').textContent = fmtCurrency(currentParams.deliveryFee);
+      document.getElementById('val-markup').textContent = `${currentParams.markupPct.toFixed(1)}%`;
+      document.getElementById('val-small-order').textContent = fmtCurrency(currentParams.smallOrderFee);
+      document.getElementById('val-threshold').textContent = `$${currentParams.threshold}`;
+      document.getElementById('meta-dasher-cost').textContent = fmtCurrency(MARKETS[activeMarket].dasherCost);
+
+      // Update KPI Cards
+      document.getElementById('kpi-orders').textContent = fmtInt(curr.orders);
+      const ordersPct = ((curr.orders - base.orders) / base.orders) * 100;
+      setDeltaBadge(
+        document.getElementById('delta-orders'),
+        ordersPct,
+        `${ordersPct >= 0 ? '+' : ''}${ordersPct.toFixed(1)}% vs baseline`
+      );
+
+      document.getElementById('kpi-cvr').textContent = `${curr.cvr.toFixed(2)}%`;
+      const cvrBps = Math.round((curr.cvr - base.cvr) * 100);
+      setDeltaBadge(
+        document.getElementById('delta-cvr'),
+        cvrBps,
+        `${cvrBps >= 0 ? '+' : ''}${cvrBps} bps vs baseline`
+      );
+
+      document.getElementById('kpi-aov').textContent = fmtCurrency(curr.aov);
+      const aovDelta = curr.aov - base.aov;
+      setDeltaBadge(
+        document.getElementById('delta-aov'),
+        aovDelta,
+        `${aovDelta >= 0 ? '+' : ''}${fmtCurrency(aovDelta)} vs baseline`
+      );
+
+      document.getElementById('kpi-cm-order').textContent = fmtCurrency(curr.cmPerOrder);
+      const cmOrderDelta = curr.cmPerOrder - base.cmPerOrder;
+      setDeltaBadge(
+        document.getElementById('delta-cm-order'),
+        cmOrderDelta,
+        `${cmOrderDelta >= 0 ? '+' : ''}${fmtCurrency(cmOrderDelta)} vs baseline`
+      );
+
+      document.getElementById('kpi-total-cm').textContent = fmtMillions(curr.totalCM);
+      const totalCmDelta = curr.totalCM - base.totalCM;
+      const totalCmPct = base.totalCM !== 0 ? (totalCmDelta / Math.abs(base.totalCM)) * 100 : 0;
+      setDeltaBadge(
+        document.getElementById('delta-total-cm'),
+        totalCmDelta,
+        `${totalCmPct >= 0 ? '+' : ''}${totalCmPct.toFixed(1)}% vs baseline`
+      );
+
+      // Update Chart 1: Waterfall Bridge
+      const s1 = curr.serviceFeeRev;
+      const s2 = s1 + curr.deliveryFeeRev;
+      const s3 = s2 + curr.smallOrderRev;
+      const s4 = s3 + curr.markupRev;
+      const s5 = s4 - curr.dasherCost;
+      const s6 = s5 - (curr.paymentCost + curr.supportCost);
+
+      waterfallChart.data.datasets[0].data = [
+        [0, s1],
+        [s1, s2],
+        [s2, s3],
+        [s3, s4],
+        [s5, s4],
+        [s6, s5],
+        [0, s6]
+      ];
+      waterfallChart.data.datasets[0].backgroundColor[6] = curr.cmPerOrder >= 0 ? '#10b981' : '#ef4444';
+      waterfallChart.update();
+
+      // Update Chart 2: Service Fee Sensitivity Curve (0% to 25%)
+      const feeSteps = [];
+      const cmSeries = [];
+      const cvrSeries = [];
+      const ptRadii = [];
+      const nearestStep = Math.round(currentParams.serviceFeePct / 2.5) * 2.5;
+
+      for (let f = 0; f <= 25; f += 2.5) {
+        const sim = simulateMetrics({ ...currentParams, serviceFeePct: f }, activeMarket);
+        feeSteps.push(`${f.toFixed(1)}%`);
+        cmSeries.push(Number((sim.totalCM / 1_000_000).toFixed(3)));
+        cvrSeries.push(Number(sim.cvr.toFixed(2)));
+        ptRadii.push(Math.abs(f - nearestStep) < 0.01 ? 6 : 2);
+      }
+
+      sensitivityChart.data.labels = feeSteps;
+      sensitivityChart.data.datasets[0].data = cmSeries;
+      sensitivityChart.data.datasets[0].pointRadius = ptRadii;
+      sensitivityChart.data.datasets[1].data = cvrSeries;
+      sensitivityChart.data.datasets[1].pointRadius = ptRadii;
+      sensitivityChart.update();
+
+      // Update Executive Readout & Scenario Matrix
+      updateExecutiveReadout(curr, base);
+      renderScenarioTable();
+    }
+
+    // --- 8. Event Listeners ---
+    function syncSlidersToParams() {
+      document.getElementById('slider-service-fee').value = currentParams.serviceFeePct;
+      document.getElementById('slider-delivery-fee').value = currentParams.deliveryFee;
+      document.getElementById('slider-markup').value = currentParams.markupPct;
+      document.getElementById('slider-small-order').value = currentParams.smallOrderFee;
+      document.getElementById('slider-threshold').value = currentParams.threshold;
+      updateAll();
+    }
+
+    document.getElementById('slider-service-fee').addEventListener('input', (e) => {
+      currentParams.serviceFeePct = parseFloat(e.target.value);
+      updateAll();
+    });
+    document.getElementById('slider-delivery-fee').addEventListener('input', (e) => {
+      currentParams.deliveryFee = parseFloat(e.target.value);
+      updateAll();
+    });
+    document.getElementById('slider-markup').addEventListener('input', (e) => {
+      currentParams.markupPct = parseFloat(e.target.value);
+      updateAll();
+    });
+    document.getElementById('slider-small-order').addEventListener('input', (e) => {
+      currentParams.smallOrderFee = parseFloat(e.target.value);
+      updateAll();
+    });
+    document.getElementById('slider-threshold').addEventListener('input', (e) => {
+      currentParams.threshold = parseInt(e.target.value, 10);
+      updateAll();
+    });
+
+    // Reset button
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      currentParams = { ...BASELINE_PARAMS };
+      syncSlidersToParams();
+      showToast('Reset to baseline assumptions');
+    });
+
+    // Presets
+    document.getElementById('preset-growth').addEventListener('click', () => {
+      currentParams = { serviceFeePct: 10.0, deliveryFee: 2.99, markupPct: 12.0, smallOrderFee: 1.50, threshold: 25 };
+      syncSlidersToParams();
+      showToast('Loaded Growth Push preset');
+    });
+    document.getElementById('preset-margin').addEventListener('click', () => {
+      currentParams = { serviceFeePct: 18.5, deliveryFee: 6.49, markupPct: 13.5, smallOrderFee: 4.50, threshold: 45 };
+      syncSlidersToParams();
+      showToast('Loaded Margin Protection preset');
+    });
+
+    // Save Scenario
+    document.getElementById('save-scenario-btn').addEventListener('click', () => {
+      savedScenarios.push({
+        id: `custom-${customScenarioCounter}`,
+        name: `Custom Scenario #${customScenarioCounter}`,
+        tag: MARKETS[activeMarket].name,
+        params: { ...currentParams }
+      });
+      customScenarioCounter++;
+      renderScenarioTable();
+      showToast('Scenario pinned to comparison matrix');
+    });
+
+    // Market Toggles
+    document.querySelectorAll('.market-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.market-btn').forEach((b) => {
+          b.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+          b.classList.add('text-slate-600');
+        });
+        btn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+        btn.classList.remove('text-slate-600');
+        activeMarket = btn.dataset.market;
+        updateAll();
+      });
+    });
+
+    // Copy Markdown Memo (uses document.execCommand for iframe compatibility)
+    document.getElementById('copy-memo-btn').addEventListener('click', () => {
+      const verdict = document.getElementById('exec-verdict-badge').textContent.trim();
+      const summary = document.getElementById('exec-readout-text').innerText.trim();
+      const res = simulateMetrics(currentParams, activeMarket);
+      const md = `### New Verticals Pricing Readout — ${verdict}
+**Market Segment:** ${MARKETS[activeMarket].name}
+**Levers:** Service Fee \`${currentParams.serviceFeePct.toFixed(1)}%\` | Delivery Fee \`${fmtCurrency(currentParams.deliveryFee)}\` | Markup \`${currentParams.markupPct.toFixed(1)}%\` | Small Order \`${fmtCurrency(currentParams.smallOrderFee)}\` | Threshold \`$${currentParams.threshold}\`
+
+**Simulated Monthly Impact:**
+- **Orders:** ${fmtInt(res.orders)} (${res.cvr.toFixed(2)}% CVR)
+- **AOV:** ${fmtCurrency(res.aov)}
+- **Contribution Profit / Order:** ${fmtCurrency(res.cmPerOrder)}
+- **Total Monthly CM:** ${fmtMillions(res.totalCM)}
+
+**Executive Recommendation:**
+> ${summary}`;
+
+      const textarea = document.createElement('textarea');
+      textarea.value = md;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Markdown memo copied to clipboard!');
+      } catch (err) {
+        showToast('Could not copy memo');
+      }
+      document.body.removeChild(textarea);
+    });
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('hidden', 'translate-y-2', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 2400);
+    }
+
+    // Boot
+    initCharts();
+    updateAll();
+  </script>
+</body>
+</html>
